@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Jurnal Emas</title>
+<style>
+:root{color-scheme:light;--bg:#eef0f3;--card:#fff;--ink:#17202e;--mute:#626c7c;--line:#d9dde4;--gold:#9a6f0c;--up:#0f7a5a;--down:#b8372a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a27;--card:#1b2536;--ink:#edf0f5;--mute:#9aa6b8;--line:#2d394d;--gold:#e0b64a;--up:#45c79a;--down:#ff7b6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom))}
+main{max-width:460px;margin:auto;padding:16px}
+h1{font-size:1.1rem;color:var(--gold);margin:0 0 12px}h2{font-size:1rem;margin:22px 0 8px}
+.big{font-size:2.1rem;font-weight:700}
+.row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1;min-width:0}
+.box{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px}
+small{color:var(--mute);display:block}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+input[type=checkbox]{width:auto;margin-right:8px}label{display:block;margin-bottom:8px}
+.up{color:var(--up)}.down{color:var(--down)}
+.alert{border:2px solid var(--down);font-weight:700}
+svg{width:100%;height:90px;display:block}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+#cal div{background:var(--card);border-radius:6px;min-height:42px;font-size:.68rem;overflow:hidden}
+#cal b{display:block}
+.t{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.t button{width:auto;padding:3px 8px;color:var(--mute)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;padding:14px 0;color:var(--mute)}
+nav button.on{color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<div id="banner" role="status"></div>
+
+<section id="jurnal">
+<h1>Jurnal Emas (XAUUSD)</h1>
+<small>Saldo</small><div class="big" id="saldo"></div>
+<svg id="curve" viewBox="0 0 300 90" preserveAspectRatio="none" aria-label="Kurva ekuitas"></svg>
+<div class="row"><div class="box"><small>Win rate setup</small><b id="wr"></b></div><div class="box"><small>Total P/L</small><b id="tot"></b></div><div class="box"><small>Setup</small><b id="n"></b></div></div>
+<h2>Catat trade</h2>
+<div class="row"><input id="tgl" type="date" aria-label="Tanggal"><select id="tipe" aria-label="Tipe"><option>Buy</option><option>Sell</option></select></div>
+<div class="row"><input id="lot" inputmode="decimal" placeholder="Lot"><input id="entry" inputmode="decimal" placeholder="Entry"><input id="exit" inputmode="decimal" placeholder="Exit"></div>
+<div class="row"><input id="pl" inputmode="decimal" placeholder="P/L USC (otomatis)"><input id="note" placeholder="Catatan"></div>
+<label><input id="gabung" type="checkbox">Gabung dengan setup terakhir di tanggal ini</label>
+<button id="add">Simpan trade</button>
+<h2 class="row"><button id="prev" aria-label="Bulan sebelumnya">‹</button><span id="bln" style="flex:4;text-align:center;align-self:center"></span><button id="next" aria-label="Bulan berikutnya">›</button></h2>
+<div id="cal"></div>
+<h2>Riwayat per setup</h2><div id="list"></div>
+</section>
+
+<section id="plan" hidden>
+<h1>Trading plan</h1>
+<div class="box" id="status"></div>
+<div class="row"><button id="win" class="up">Setup win</button><button id="loss" class="down">Setup loss</button></div>
+<button id="undo">Batalkan tekanan terakhir</button>
+<h2>Checklist sebelum entry</h2><div class="box" id="checks"></div>
+<button id="reset">Kosongkan checklist</button>
+<h2>Aturan batas</h2><div class="box">Batas loss sehari 5 setup.<br>Loss 2x berturut-turut, rest dulu.</div>
+</section>
+
+<section id="kalender" hidden>
+<h1>Kalender ekonomi USD (dampak tinggi)</h1>
+<div id="eco" class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>
+<small>Sumber: TradingView. Perlu internet.</small>
+</section>
+
+<section id="atur" hidden>
+<h1>Pengaturan</h1>
+<label><small>Mata uang tampilan</small><select id="cur"><option>USC</option><option>USD</option><option>IDR</option></select></label>
+<label><small>Kurs IDR per 1 USD</small><input id="kurs" inputmode="numeric" placeholder="Isi kurs hari ini"></label>
+<label><small>Modal awal (dalam USC)</small><input id="modal" inputmode="decimal"></label>
+<label><small>Lama rest (menit)</small><input id="rest" inputmode="numeric"></label>
+<h2>Impor data</h2>
+<input id="file" type="file" accept=".json,application/json" aria-label="Pilih file impor">
+<textarea id="paste" rows="3" placeholder="Atau tempel data impor di sini"></textarea>
+<button id="imp">Impor teks</button>
+<h2>Backup</h2>
+<div class="row"><button id="down">Unduh file</button><button id="copy">Salin teks</button></div>
+<small>Data hanya tersimpan di HP ini. Backup secara rutin.</small>
+</section>
+<small id="msg" role="status"></small>
+</main>
+<nav><button data-t="jurnal" class="on">Jurnal</button><button data-t="plan">Plan</button><button data-t="kalender">Kalender</button><button data-t="atur">Pengaturan</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='jurnalEmas';
+let S={trades:[],quick:[],checks:{},cfg:{modal:0,cur:'USC',kurs:0,rest:60}};
+let view=new Date(),armed='';view.setDate(1);
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S={...S,...x,cfg:{...S.cfg,...x.cfg}}}catch(e){$('msg').textContent='Data lama tidak bisa dibaca.'}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='Gagal menyimpan di browser ini.'}};
+const num=v=>parseFloat(String(v).replace(',','.'));
+const today=()=>new Date().toLocaleDateString('en-CA');
+const cls=v=>v>0?'up':v<0?'down':'';
+function money(v,short){
+  const c=S.cfg;
+  if(c.cur==='IDR'){if(!c.kurs)return'isi kurs';const r=v/100*c.kurs;return'Rp'+(short?Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(r):Math.round(r).toLocaleString('id-ID'))}
+  const x=c.cur==='USD'?v/100:v;
+  return short?x.toFixed(c.cur==='USD'?2:0):(c.cur==='USD'?'$'+x.toFixed(2):x.toFixed(2)+' USC');
+}
+function el(tag,text,c){const e=document.createElement(tag);e.textContent=text;if(c)e.className=c;return e}
+function setups(){
+  const m=new Map();
+  [...S.trades].sort((a,b)=>(a.tgl+a.id).localeCompare(b.tgl+b.id)).forEach(t=>{
+    const k=t.tgl+'|'+(t.setup||t.id);
+    if(!m.has(k))m.set(k,{tgl:t.tgl,pl:0,items:[]});
+    const g=m.get(k);g.pl+=t.pl;g.items.push(t);
+  });
+  return[...m.values()];
+}
+function status(){
+  const d=today(),q=S.quick.filter(x=>x.tgl===d),j=setups().filter(x=>x.tgl===d);
+  const live=q.length>j.length;
+  const res=live?q.map(x=>x.win):j.map(x=>x.pl>=0);
+  const losses=res.filter(w=>!w).length,two=res.length>1&&!res.at(-1)&&!res.at(-2);
+  const left=live&&two?q.at(-1).ts+S.cfg.rest*60000-Date.now():0;
+  let alert='';
+  if(losses>=5)alert='Stop trading hari ini. Sudah 5 setup loss.';
+  else if(left>0)alert='Rest dulu. Sisa '+Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
+  else if(!live&&two)alert='2 loss beruntun. Rest dulu.';
+  $('banner').textContent=alert;$('banner').className=alert?'box alert down':'';
+  $('status').textContent='Hari ini: '+res.length+' setup, '+losses+' loss dari batas 5.';
+}
+function render(){
+  const g=setups();let bal=S.cfg.modal,tot=0,win=0;const pts=[bal];
+  g.forEach(x=>{tot+=x.pl;pts.push(bal+=x.pl);if(x.pl>0)win++});
+  $('saldo').textContent=money(bal);$('tot').textContent=money(tot);$('tot').className=cls(tot);
+  $('wr').textContent=g.length?Math.round(win/g.length*100)+'%':'-';$('n').textContent=g.length;
+  const lo=Math.min(...pts),span=Math.max(...pts)-lo||1;
+  $('curve').innerHTML=g.length?'<polyline fill="none" stroke="var(--gold)" stroke-width="2" vector-effect="non-scaling-stroke" points="'+pts.map((p,i)=>i*300/(pts.length-1)+','+(85-(p-lo)/span*80)).join(' ')+'"/>':'';
+  const y=view.getFullYear(),m=view.getMonth(),cal=$('cal');
+  $('bln').textContent=view.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  cal.replaceChildren(...['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(d=>el('small',d)));
+  for(let i=0;i<(view.getDay()+6)%7;i++)cal.append(el('span',''));
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+    const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),day=g.filter(x=>x.tgl===k),c=el('div',d);
+    if(day.length){const s=day.reduce((a,x)=>a+x.pl,0);c.append(el('b',money(s,true),cls(s)))}
+    cal.append(c);
+  }
+  $('list').replaceChildren(...(g.length?[...g].reverse().map(x=>{
+    const box=el('div','','box');box.append(el('b',x.tgl+', '+x.items.length+' posisi '),el('b',money(x.pl),cls(x.pl)));
+    x.items.forEach(t=>{
+      const r=el('div','','t'),b=el('button',armed===t.id?'Yakin?':'Hapus');
+      b.onclick=()=>{if(armed!==t.id)armed=t.id;else{S.trades=S.trades.filter(a=>a.id!==t.id);save()}render()};
+      r.append(el('small',t.tipe+' '+t.lot+' lot, '+(t.note||'')),el('span',money(t.pl),cls(t.pl)),b);box.append(r);
+    });
+    return box;
+  }):[el('small','Belum ada trade. Catat di atas atau impor lewat Pengaturan.')]));
+  status();
+}
+['Ada setup (no setup, no entry)','SL dan TP sudah dipasang, komit','Disiplin pada plan','Tidak sedang emosi','Sabar menunggu harga'].forEach((text,i)=>{
+  const l=el('label',''),c=document.createElement('input');c.type='checkbox';
+  c.checked=!!(S.checks[today()]||[])[i];
+  c.onchange=()=>{const a=S.checks[today()]||[];a[i]=c.checked;S.checks={[today()]:a};save()};
+  l.append(c,text);$('checks').append(l);
+});
+$('reset').onclick=()=>{S.checks={};save();document.querySelectorAll('#checks input').forEach(c=>c.checked=false)};
+const tap=w=>{S.quick.push({tgl:today(),ts:Date.now(),win:w});S.checks={};document.querySelectorAll('#checks input').forEach(c=>c.checked=false);save();status()};
+$('win').onclick=()=>tap(true);$('loss').onclick=()=>tap(false);
+$('undo').onclick=()=>{S.quick.pop();save();status()};
+$('add').onclick=()=>{
+  const tgl=$('tgl').value,tipe=$('tipe').value,lot=num($('lot').value),a=num($('entry').value),b=num($('exit').value);
+  let pl=num($('pl').value);if(isNaN(pl))pl=(b-a)*(tipe==='Buy'?1:-1)*lot*100;
+  if(!tgl||!(lot>0)||isNaN(pl)){$('msg').textContent='Isi tanggal, lot, lalu entry dan exit (atau P/L).';return}
+  const id='t'+tgl.replaceAll('-','')+'-'+new Date().toTimeString().slice(0,8).replaceAll(':','')+Date.now()%1000;
+  const last=setups().filter(x=>x.tgl===tgl).at(-1);
+  const setup=$('gabung').checked&&last?(last.items[0].setup||last.items[0].id):id;
+  if(setup!==id)last.items[0].setup=setup;
+  S.trades.push({id,tgl,tipe,lot,pl:Math.round(pl*100)/100,note:$('note').value.trim(),setup});
+  ['entry','exit','pl','note'].forEach(i=>$(i).value='');$('gabung').checked=false;
+  save();render();$('msg').textContent='Trade disimpan.';
+};
+function load(text){
+  try{
+    const d=JSON.parse(text),have=new Set(S.trades.map(t=>t.id));
+    const add=d.trades.filter(t=>t&&typeof t.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(t.tgl)&&Number.isFinite(t.pl)&&!have.has(t.id));
+    S.trades.push(...add);
+    if(d.cfg)S.cfg={...S.cfg,...d.cfg};
+    if(Array.isArray(d.quick)&&!S.quick.length)S.quick=d.quick;
+    save();fill();render();$('msg').textContent=add.length+' trade baru diimpor.';
+  }catch(e){$('msg').textContent='Data impor tidak valid.'}
+}
+$('file').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.text());e.target.value=''};
+$('imp').onclick=()=>load($('paste').value);
+$('down').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='backup-jurnal-'+today()+'.json';a.click()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('msg').textContent='Backup disalin.'}catch(e){$('msg').textContent='Gagal menyalin. Pakai Unduh file.'}};
+function fill(){const c=S.cfg;$('cur').value=c.cur;$('kurs').value=c.kurs||'';$('modal').value=c.modal||'';$('rest').value=c.rest}
+['cur','kurs','modal','rest'].forEach(k=>$(k).onchange=()=>{
+  const v=$(k).value;
+  S.cfg[k]=k==='cur'?v:k==='kurs'?parseInt(v.replace(/\D/g,''))||0:num(v)||0;save();render();
+});
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+let eco=false;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.t);
+  $('msg').textContent='';scrollTo(0,0);
+  if(b.dataset.t==='kalender'&&!eco){
+    eco=true;const s=document.createElement('script');
+    s.src='https://s3.tradingview.com/external-embedding/embed-widget-events.js';s.async=true;
+    s.textContent=JSON.stringify({colorTheme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light',isTransparent:true,locale:'id',countryFilter:'us',importanceFilter:'1',width:'100%',height:560});
+    s.onerror=()=>{eco=false;s.remove();$('msg').textContent='Kalender gagal dimuat. Cek internet.'};
+    $('eco').append(s);
+  }
+});
+$('tgl').value=today();fill();render();setInterval(status,1000);
+</script>
+</body>
+</html>
